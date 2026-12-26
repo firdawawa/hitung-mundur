@@ -16,6 +16,10 @@ npm run dev
 - `npm test` menjalankan tes logika hitung.
 - `npm run build` menghasilkan folder `dist` yang bisa diunggah ke hosting statis mana pun.
 
+## Online
+
+Repo ini tersambung ke Vercel. Setiap push ke `main` otomatis memperbarui web.
+
 ## Cara hitung
 
 - Sisa waktu adalah jumlah waktu di hari yang dihitung, dari sekarang sampai jam target. Satu hari dihitung 24 jam.
