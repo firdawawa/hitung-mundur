@@ -8,6 +8,8 @@ Data disimpan di browser (localStorage), jadi tidak perlu login atau database. D
 
 ## Menjalankan
 
+Butuh Node.js 24 atau lebih baru.
+
 ```bash
 npm install
 npm run dev
