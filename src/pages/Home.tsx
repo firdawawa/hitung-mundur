@@ -1,43 +1,58 @@
 import { targetTitle } from '../countdown'
 import type { Group } from '../App'
-import { Bar, Remaining, targetHeading } from '../parts'
+import { Bar, Leaf, Remaining } from '../parts'
 import { href } from '../router'
 
-export function Home({ groups, hasTargets }: { groups: Group[]; hasTargets: boolean }) {
+const TargetSheet = ({ target, views }: Group) => (
+  <section className="sheet target" aria-label={targetTitle(target)}>
+    <Leaf target={target} />
+    <div className="target-rows">
+      {views.map((v) => (
+        <a className="home-row" key={v.rule.id} href={href.detail(v.rule.id)}>
+          <span>
+            <span className="row-name">{v.name}</span>
+            <span className="small muted">{v.percent}% lewat</span>
+          </span>
+          <Remaining view={v} />
+          <Bar percent={v.percent} />
+        </a>
+      ))}
+    </div>
+  </section>
+)
+
+export function Home({ groups, samples }: { groups: Group[]; samples: Group[] }) {
   const shown = groups
     .map((g) => ({ target: g.target, views: g.views.filter((v) => v.rule.pinned) }))
     .filter((g) => g.views.length)
 
+  if (samples.length)
+    return (
+      <>
+        <div className="intro">
+          <h1>Hitung mundur dengan aturanmu sendiri</h1>
+          <p className="muted">Satu tanggal bisa dihitung beberapa cara sekaligus, misalnya semua hari atau hari kerja saja.</p>
+        </div>
+        <p className="sample-note"><span className="tag">Contoh</span> <a href={href.add()}>Buat countdown pertamamu</a> untuk menggantinya.</p>
+        {samples.map((g) => <TargetSheet key={g.target.id} {...g} />)}
+      </>
+    )
+
+  if (!shown.length)
+    return (
+      <div className="sheet empty">
+        <h1>{groups.length ? 'Belum ada countdown yang di-pin' : 'Belum ada countdown'}</h1>
+        <p className="muted">{groups.length ? 'Pin countdown dari katalog supaya tampil di sini.' : 'Tentukan tanggal target dan aturan hitungnya.'}</p>
+        {groups.length
+          ? <a className="btn primary" href={href.list}>Buka katalog</a>
+          : <a className="btn primary" href={href.add()}>Buat countdown</a>}
+      </div>
+    )
+
   return (
     <>
       <h1 className="sr-only">Semua hitung mundur</h1>
-      {!shown.length && (
-        <div className="empty">
-          <h2>{hasTargets ? 'Belum ada countdown yang di-pin' : 'Belum ada countdown'}</h2>
-          <p className="muted">{hasTargets ? 'Pin countdown dari katalog supaya tampil di sini.' : 'Tentukan tanggal target dan aturan hitungnya.'}</p>
-          {hasTargets
-            ? <a className="btn primary" href={href.list}>Buka katalog</a>
-            : <a className="btn primary" href={href.add()}>Buat countdown</a>}
-        </div>
-      )}
-      {shown.map(({ target, views }) => {
-        const { title, sub } = targetHeading(target)
-        return (
-          <section className="group" key={target.id} aria-label={targetTitle(target)}>
-            <div className="group-head">
-              <h2>{title}</h2>
-              <span className="muted">{sub}</span>
-            </div>
-            {views.map((v) => (
-              <a className="row home-row" key={v.rule.id} href={href.detail(v.rule.id)}>
-                <span className="row-name">{v.name}</span>
-                <Remaining view={v} />
-                <Bar percent={v.percent} />
-              </a>
-            ))}
-          </section>
-        )
-      })}
+      {shown.map((g) => <TargetSheet key={g.target.id} {...g} />)}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import type { Rule, Target } from './countdown'
-import { isIsoDate } from './dates'
+import { dayIndex, isIsoDate, isoOf } from './dates'
 
 export type Data = { targets: Target[]; rules: Rule[] }
 
@@ -19,28 +19,37 @@ export const blankRule = (targetId = ''): Rule => ({
   id: '', targetId, name: '', days: WORK, skipNational: true, skipJoint: false, skipDates: [], pinned: true,
 })
 
-/** Isi awal saat web dibuka pertama kali. */
-export function starterData(today: string): Data {
-  const target = (id: string, name: string, date: string): Target => ({ ...blankTarget(today), id, name, date })
-  const rule = (id: string, targetId: string, name: string, days: number[], skipNational = false, skipJoint = false, pinned = true): Rule =>
-    ({ id, targetId, name, days, skipNational, skipJoint, skipDates: [], pinned })
+export const emptyData: Data = { targets: [], rules: [] }
+
+/** Contoh untuk pengunjung yang belum membuat apa pun. Hanya ditampilkan, tidak pernah disimpan. */
+export function sampleData(today: string): Data {
+  const year = Number(today.slice(0, 4))
+  const date = `${today < `${year}-08-17` ? year : year + 1}-08-17`
+  const start = isoOf(dayIndex(today) - 60)
+  const rule = { ...blankRule('contoh'), skipNational: false }
   return {
-    targets: [
-      target('t1', '', '2027-04-26'),
-      target('t2', 'Hari Buruh', '2027-05-01'),
-      target('t3', 'Akhir tahun', '2026-12-31'),
-    ].filter((t) => t.date > today),
+    targets: [{ ...blankTarget(today), id: 'contoh', name: 'Hari Kemerdekaan', date, custom: true, start }],
     rules: [
-      rule('r1', 't1', 'Total keseluruhan', ALL),
-      rule('r2', 't1', 'Total hari kerja', WORK),
-      rule('r3', 't1', 'Hari kerja tanpa libur nasional', WORK, true),
-      rule('r4', 't1', 'Senin–Kamis tanpa libur nasional', [1, 2, 3, 4], true, false, false),
-      rule('r5', 't2', 'Total keseluruhan', ALL),
-      rule('r6', 't2', 'Hari kerja tanpa libur nasional', WORK, true),
-      rule('r7', 't3', 'Total keseluruhan', ALL),
-      rule('r8', 't3', 'Hari kerja bersih', WORK, true, true),
-    ].filter((r) => ({ t1: '2027-04-26', t2: '2027-05-01', t3: '2026-12-31' })[r.targetId]! > today),
+      { ...rule, id: 'contoh-1', name: 'Total keseluruhan', days: ALL },
+      { ...rule, id: 'contoh-2', name: 'Hari kerja tanpa libur nasional', skipNational: true },
+    ],
   }
+}
+
+// Versi pertama web ini menyimpan 3 target contoh di browser. Yang belum diubah dibuang.
+const OLD_TARGETS = ['t1||2027-04-26', 't2|Hari Buruh|2027-05-01', 't3|Akhir tahun|2026-12-31']
+const OLD_RULES = [
+  'r1|t1|Total keseluruhan|0123456|false|false|', 'r2|t1|Total hari kerja|12345|false|false|',
+  'r3|t1|Hari kerja tanpa libur nasional|12345|true|false|', 'r4|t1|Senin–Kamis tanpa libur nasional|1234|true|false|',
+  'r5|t2|Total keseluruhan|0123456|false|false|', 'r6|t2|Hari kerja tanpa libur nasional|12345|true|false|',
+  'r7|t3|Total keseluruhan|0123456|false|false|', 'r8|t3|Hari kerja bersih|12345|true|true|',
+]
+export function dropOldStarter(data: Data): Data {
+  const rules = data.rules.filter((r) =>
+    !OLD_RULES.includes([r.id, r.targetId, r.name, r.days.join(''), r.skipNational, r.skipJoint, r.skipDates.join()].join('|')))
+  const targets = data.targets.filter((t) =>
+    t.custom || t.time !== '00:00' || !OLD_TARGETS.includes([t.id, t.name, t.date].join('|')) || rules.some((r) => r.targetId === t.id))
+  return { targets, rules }
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string'
@@ -69,18 +78,18 @@ export function parseData(raw: string): Data | null {
   }
 }
 
-export function loadData(today: string): Data {
+export function loadData(): Data {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return starterData(today)
+    if (raw === null) return emptyData
     const data = parseData(raw)
-    if (data) return data
+    if (data) return dropOldStarter(data)
     // Jangan menimpa data yang tidak terbaca: simpan salinannya dulu.
     localStorage.setItem(BROKEN_KEY, raw)
   } catch {
     // localStorage diblokir browser
   }
-  return starterData(today)
+  return emptyData
 }
 
 /** false kalau browser menolak menyimpan. */

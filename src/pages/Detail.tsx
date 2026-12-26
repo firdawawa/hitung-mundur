@@ -6,9 +6,9 @@ import { href } from '../router'
 
 const WEEKDAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M']
 
-type Props = { view: View; onTogglePin: (id: string) => void; onDelete: (id: string) => void }
+type Props = { view: View; sample: boolean; onTogglePin: (id: string) => void; onDelete: (id: string) => void }
 
-export function Detail({ view, onTogglePin, onDelete }: Props) {
+export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
   const { rule, target } = view
   const rows = breakdown(view)
   // Kalender hanya berubah saat aturan, target, atau harinya berganti.
@@ -19,37 +19,46 @@ export function Detail({ view, onTogglePin, onDelete }: Props) {
 
   return (
     <>
-      <div className="detail-head">
-        <div className="grow">
-          <p className="muted">{targetTitle(target)}</p>
-          <h1>{view.name}</h1>
-          {rule.name && <p className="muted">{view.text}</p>}
+      <section className="sheet" aria-label="Countdown">
+        <div className="detail-head">
+          <div className="grow">
+            <p className="strong muted">{targetTitle(target)}</p>
+            <h1>{view.name} {sample && <span className="tag">Contoh</span>}</h1>
+            {rule.name && <p className="muted">{view.text}</p>}
+          </div>
+          {!sample && (
+            <div className="detail-actions">
+              <PinButton view={view} onToggle={onTogglePin} />
+              <a className="btn" href={href.edit(rule.id)}>Edit</a>
+              <DeleteButton label="Hapus" confirm="Yakin hapus?" onDelete={() => onDelete(rule.id)} />
+            </div>
+          )}
         </div>
-        <div className="detail-actions">
-          <PinButton view={view} onToggle={onTogglePin} />
-          <a className="text-btn" href={href.edit(rule.id)}>Edit</a>
-          <DeleteButton label="Hapus" confirm="Yakin hapus?" onDelete={() => onDelete(rule.id)} />
+        <div className="big" role="timer">
+          <div className="big-days"><b>{view.d}</b>hari</div>
+          <div className={`big-clock${view.running ? '' : ' muted'}`}>
+            <div><b>{pad(view.h)}</b>jam</div>
+            <div><b>{pad(view.m)}</b>menit</div>
+            <div><b>{pad(view.s)}</b>detik</div>
+          </div>
         </div>
-      </div>
+        {!view.running && <p className="strong">{view.status}</p>}
+      </section>
 
-      <div className="big" role="timer">
-        <div className="big-days"><b>{view.d}</b> hari</div>
-        <div className={`big-clock${view.running ? '' : ' muted'}`}>{pad(view.h)} jam {pad(view.m)} menit {pad(view.s)} detik</div>
-        {!view.running && <p className="muted">{view.status}</p>}
-      </div>
-
-      <section aria-label="Progres">
+      <section className="sheet" aria-label="Progres">
+        <h2>{view.percent}% sudah lewat</h2>
         <Bar percent={view.percent} />
-        <div className="ends">
-          <span>{view.pastText} lewat, {view.percent}%</span>
-          <span className="muted">total {view.totalText}</span>
+        <div className="figures">
+          <div><span className="key past">Sudah lewat</span><b>{view.pastText}</b></div>
+          <div><span className="key">Sisa</span><b>{view.leftText}</b></div>
+          <div><span>Total</span><b>{view.totalText}</b></div>
         </div>
         <p className="small muted">
-          Sejak {shortDateYear(view.start)}. <a href={href.target(target.id)}>Ubah tanggal mulai</a>
+          Dihitung sejak {shortDateYear(view.start)}. {!sample && <a href={href.target(target.id)}>Ubah tanggal mulai</a>}
         </p>
       </section>
 
-      <section className="block" aria-label="Kalender">
+      <section className="sheet" aria-label="Kalender">
         <h2>Kalender</h2>
         <p className="muted">{passed}</p>
         <div className="months">
@@ -81,7 +90,7 @@ export function Detail({ view, onTogglePin, onDelete }: Props) {
         {cut && <p className="small muted gap-top">Menampilkan {MAX_MONTHS} bulan pertama.</p>}
       </section>
 
-      <section className="block" aria-label="Rincian">
+      <section className="sheet" aria-label="Rincian">
         <h2>Rincian sisa waktu</h2>
         <dl className="parts">
           {rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}

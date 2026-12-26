@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DAY, dayIndex } from './dates'
 import { breakdown, calendar, checkTarget, daysText, passedText, ruleText, sortTargets, tally, upcomingHolidays, viewOf, type Rule, type Target } from './countdown'
 import { jointLeave, nationalHolidays } from './holidays'
-import { parseData, starterData } from './store'
+import { blankRule, blankTarget, dropOldStarter, parseData, sampleData } from './store'
 
 const at = (iso: string) => Date.parse(`${iso}Z`)
 const SUNDAY = at('2026-12-27T10:00:00')
@@ -127,18 +127,31 @@ describe('data', () => {
     const inYear = (m: Map<number, string>, y: number) => [...m.keys()].filter((d) => d >= dayIndex(`${y}-01-01`) && d < dayIndex(`${y + 1}-01-01`)).length
     expect([inYear(nationalHolidays, 2026), inYear(jointLeave, 2026), inYear(nationalHolidays, 2027), inYear(jointLeave, 2027)]).toEqual([17, 8, 18, 8])
   })
-  it('isi awal bisa disimpan dan dibaca lagi', () => {
-    const data = starterData('2026-12-27')
-    expect(data.targets).toHaveLength(3)
-    expect(parseData(JSON.stringify(data))).toEqual(data)
+  it('contoh: 2 countdown ke satu target yang belum lewat, bentuknya sah', () => {
+    for (const [today, date] of [['2026-12-27', '2027-08-17'], ['2027-08-16', '2027-08-17'], ['2027-08-17', '2028-08-17']]) {
+      const data = sampleData(today)
+      expect(data.rules).toHaveLength(2)
+      expect(data.targets.map((t) => t.date)).toEqual([date])
+      expect(parseData(JSON.stringify(data))).toEqual(data)
+    }
   })
-  it('isi awal tidak memuat target yang sudah lewat', () => {
-    const data = starterData('2027-01-10')
-    expect(data.targets.map((t) => t.id)).toEqual(['t1', 't2'])
-    expect(data.rules.every((r) => r.targetId !== 't3')).toBe(true)
+  it('membuang isi awal versi lama, tapi menyimpan yang sudah diubah', () => {
+    const t = (id: string, name: string, date: string) => ({ ...blankTarget('2026-12-27'), id, name, date })
+    const r = (id: string, targetId: string, name: string, days: number[], skipNational = false) => ({ ...blankRule(targetId), id, name, days, skipNational })
+    const old = {
+      targets: [t('t1', '', '2027-04-26'), t('t2', 'Hari Buruh', '2027-05-01')],
+      rules: [r('r2', 't1', 'Total hari kerja', [1, 2, 3, 4, 5]), { ...r('r6', 't2', 'Hari kerja tanpa libur nasional', [1, 2, 3, 4, 5], true), pinned: false }],
+    }
+    expect(dropOldStarter(old)).toEqual({ targets: [], rules: [] })
+    const mine = r('baru', 't1', 'Punyaku', [1])
+    expect(dropOldStarter({ ...old, rules: [...old.rules, mine] })).toEqual({ targets: [old.targets[0]], rules: [mine] })
+    const edited = { ...old.rules[0], days: [1, 2] }
+    expect(dropOldStarter({ ...old, rules: [edited] })).toEqual({ targets: [old.targets[0]], rules: [edited] })
+    const renamed = { ...old.targets[1], name: 'May Day' }
+    expect(dropOldStarter({ targets: [renamed], rules: [] }).targets).toEqual([renamed])
   })
   it('menolak data rusak', () => {
-    const data = starterData('2026-12-27')
+    const data = sampleData('2026-12-27')
     expect(parseData('{')).toBeNull()
     expect(parseData('null')).toBeNull()
     expect(parseData(JSON.stringify({ ...data, targets: [{ ...data.targets[0], date: '2027-02-31' }] }))).toBeNull()

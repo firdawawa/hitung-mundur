@@ -73,7 +73,7 @@ export function Editor({ mode, targets, now, today, onSaveRule, onSaveTarget, on
       <h1 className="lead">{heading}</h1>
       <div className="form-columns">
         <form className="form" onSubmit={submit} noValidate>
-          <section className="fields" aria-label="Target">
+          <section className="sheet fields" aria-label="Target">
             <h2>Target</h2>
             {!onlyTarget && targets.length > 0 && (
               <div className="chips" role="group" aria-label="Pilih target">
@@ -135,7 +135,7 @@ export function Editor({ mode, targets, now, today, onSaveRule, onSaveTarget, on
           </section>
 
           {!onlyTarget && (
-            <section className="fields" aria-label="Aturan hitungan">
+            <section className="sheet fields" aria-label="Aturan hitungan">
               <h2>Aturan hitungan</h2>
               <label className="field">
                 Nama countdown
@@ -157,7 +157,7 @@ export function Editor({ mode, targets, now, today, onSaveRule, onSaveTarget, on
                   })}
                 </div>
                 <div className="presets">
-                                    {PRESETS.map(([label, days]) => (
+                  {PRESETS.map(([label, days]) => (
                     <button type="button" className="text-btn" key={label} onClick={() => setRule({ days })}>{label}</button>
                   ))}
                 </div>
@@ -209,22 +209,22 @@ export function Editor({ mode, targets, now, today, onSaveRule, onSaveTarget, on
 
           <div className="actions">
             <button type="submit" className="btn primary">{onlyTarget ? 'Simpan target' : 'Simpan countdown'}</button>
-            <button type="button" className="text-btn" onClick={goBack}>Batal</button>
+            <button type="button" className="btn" onClick={goBack}>Batal</button>
             {onlyTarget && (
               <DeleteButton label="Hapus target" confirm="Yakin? Semua countdown-nya ikut terhapus" onDelete={() => onDeleteTarget(target.id)} />
             )}
           </div>
         </form>
 
-        <section className="preview" aria-label="Pratinjau">
+        <section className="sheet preview" aria-label="Pratinjau">
           {!preview && <p className="muted">Isi tanggal target untuk melihat hitungannya.</p>}
           {preview && (
             <>
-              <p className="muted">{targetTitle(target)}</p>
+              <p className="strong">{targetTitle(target)}</p>
               <div className="preview-days"><b>{preview.d}</b> hari</div>
               <p className="muted">{preview.running ? clockText(preview) : preview.status}</p>
               <Bar percent={preview.percent} />
-              <p className="small muted">{preview.percent}% lewat dari total {preview.totalText}</p>
+              <p className="small"><b>{preview.percent}% lewat</b> dari total {preview.totalText}</p>
               {preview.missingHolidays && <MissingHolidays />}
             </>
           )}

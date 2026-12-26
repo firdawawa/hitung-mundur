@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DAY_NAMES, dayIndex, longDate, shortDate, weekday } from './dates'
+import { nationalHolidays } from './holidays'
 import type { Target, View } from './countdown'
 
 export const pad = (n: number) => String(n).padStart(2, '0')
@@ -12,6 +13,28 @@ export function targetHeading(t: Target) {
   return t.name
     ? { title: t.name, sub: `${DAY_NAMES[weekday(day)]}, ${longDate(day)}${time}` }
     : { title: longDate(day), sub: `${DAY_NAMES[weekday(day)]}${time}` }
+}
+
+/** Tanggal besar, merah kalau hari Minggu atau libur nasional seperti di kalender. */
+export function BigDate({ target }: { target: Target }) {
+  const day = dayIndex(target.date)
+  const red = weekday(day) === 0 || nationalHolidays.has(day)
+  return <div className={`big-date${red ? ' red' : ''}`} aria-hidden="true">{Number(target.date.slice(8))}</div>
+}
+
+/** Lembar kalender untuk satu target. */
+export function Leaf({ target }: { target: Target }) {
+  const day = dayIndex(target.date)
+  return (
+    <div className="leaf">
+      <div className="leaf-top">{longDate(day).replace(/^\d+ /, '')}</div>
+      <BigDate target={target} />
+      <div className="leaf-text">
+        <h2>{target.name || DAY_NAMES[weekday(day)]}</h2>
+        <p className="muted small">{[target.name && DAY_NAMES[weekday(day)], target.time !== '00:00' && `pukul ${target.time}`].filter(Boolean).join(', ')}</p>
+      </div>
+    </div>
+  )
 }
 
 /** Baris kecil di bawah jumlah hari: jam berjalan, atau kapan jalan lagi. */

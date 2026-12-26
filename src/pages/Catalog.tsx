@@ -1,28 +1,41 @@
 import { targetTitle } from '../countdown'
 import type { Group } from '../App'
-import { PinButton, Remaining, targetHeading } from '../parts'
+import { BigDate, PinButton, Remaining, targetHeading } from '../parts'
 import { href } from '../router'
 
 export function Catalog({ groups, onTogglePin }: { groups: Group[]; onTogglePin: (id: string) => void }) {
+  if (!groups.length)
+    return (
+      <div className="sheet empty">
+        <h1>Katalog masih kosong</h1>
+        <p className="muted">Semua target dan countdown buatanmu akan terkumpul di sini.</p>
+        <a className="btn primary" href={href.add()}>Buat countdown</a>
+      </div>
+    )
   return (
     <>
-      <h1>Katalog</h1>
-      <p className="muted lead">{groups.length ? 'Yang di-pin tampil di Beranda.' : 'Belum ada target yang disimpan.'}</p>
+      <div className="page-head">
+        <h1>Katalog</h1>
+        <p className="muted">Yang di-pin tampil di Beranda.</p>
+      </div>
       {groups.map(({ target, views }) => {
         const { title, sub } = targetHeading(target)
         return (
-          <section className="group" key={target.id} aria-label={targetTitle(target)}>
-            <div className="group-head">
-              <h2>{title}</h2>
-              <span className="muted">{sub}</span>
-              <span className="group-actions">
+          <section className="sheet list" key={target.id} aria-label={targetTitle(target)}>
+            <div className="list-head">
+              <BigDate target={target} />
+              <div className="grow">
+                <h2>{title}</h2>
+                <p className="muted">{sub}</p>
+              </div>
+              <div className="list-actions">
                 <a className="text-btn" href={href.target(target.id)} aria-label={`Edit target ${title}`}>Edit target</a>
                 <a className="text-btn" href={href.add(target.id)} aria-label={`Tambah countdown untuk ${title}`}>Tambah</a>
-              </span>
+              </div>
             </div>
-            {!views.length && <p className="row muted">Belum ada countdown untuk target ini.</p>}
+            {!views.length && <p className="list-row muted">Belum ada countdown untuk target ini.</p>}
             {views.map((v) => (
-              <article className="row list-row" key={v.rule.id}>
+              <article className="list-row" key={v.rule.id}>
                 <a className="row-link" href={href.detail(v.rule.id)}>
                   <span className="row-name">{v.name}</span>
                   {v.rule.name && <span className="small muted">{v.text}</span>}

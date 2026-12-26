@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DAY, isoOf, wallClock } from './dates'
 import { sortTargets, viewOf, type Rule, type Target } from './countdown'
-import { STORAGE_KEY, loadData, newId, parseData, saveData, type Data } from './store'
+import { STORAGE_KEY, loadData, newId, parseData, sampleData, saveData, type Data } from './store'
 import { goBack, href, replaceWith, useRoute } from './router'
 import { Home } from './pages/Home'
 import { Catalog } from './pages/Catalog'
@@ -23,7 +23,7 @@ function useNow() {
 }
 
 function useData() {
-  const [data, setData] = useState<Data>(() => loadData(isoOf(Math.floor(wallClock(new Date()) / DAY))))
+  const [data, setData] = useState<Data>(loadData)
   const [saved, setSaved] = useState(true)
   useEffect(() => setSaved(saveData(data)), [data])
   useEffect(() => {
@@ -48,11 +48,12 @@ export function App() {
   const { route, hash } = useRoute()
   const today = Math.floor(now / DAY)
 
-  const groups: Group[] = sortTargets(data.targets, now).map((target) => ({
+  const groupsOf = (d: Data): Group[] => sortTargets(d.targets, now).map((target) => ({
     target,
-    views: data.rules.filter((r) => r.targetId === target.id).map((r) => viewOf(r, target, now)),
+    views: d.rules.filter((r) => r.targetId === target.id).map((r) => viewOf(r, target, now)),
   }))
-  const views = groups.flatMap((g) => g.views)
+  const groups = groupsOf(data)
+  const samples = data.targets.length ? [] : groupsOf(sampleData(isoOf(today)))
 
   const togglePin = useCallback(
     (id: string) => setData((d) => ({ ...d, rules: d.rules.map((r) => (r.id === id ? { ...r, pinned: !r.pinned } : r)) })),
@@ -85,7 +86,9 @@ export function App() {
     setData((d) => ({ targets: d.targets.filter((t) => t.id !== id), rules: d.rules.filter((r) => r.targetId !== id) }))
   }
 
-  const detail = route.page === 'detail' ? views.find((v) => v.rule.id === route.id) : undefined
+  const findView = (list: Group[]) => list.flatMap((g) => g.views).find((v) => route.page === 'detail' && v.rule.id === route.id)
+  const sample = findView(samples)
+  const detail = findView(groups) ?? sample
   const title = detail ? detail.name : TITLES[route.page]
   useEffect(() => {
     document.title = title === TITLES.home ? title : `${title} | Hitung Mundur`
@@ -107,9 +110,9 @@ export function App() {
   }, [route.page, hash, data])
 
   let page
-  if (route.page === 'home') page = <Home groups={groups} hasTargets={data.targets.length > 0} />
+  if (route.page === 'home') page = <Home groups={groups} samples={samples} />
   else if (route.page === 'list') page = <Catalog groups={groups} onTogglePin={togglePin} />
-  else if (detail) page = <Detail key={detail.rule.id} view={detail} onTogglePin={togglePin} onDelete={deleteRule} />
+  else if (detail) page = <Detail key={detail.rule.id} view={detail} sample={detail === sample} onTogglePin={togglePin} onDelete={deleteRule} />
   else if (editorProps)
     page = (
       <Editor
@@ -125,7 +128,7 @@ export function App() {
     )
   else
     page = (
-      <div className="empty">
+      <div className="sheet empty">
         <h1>Halaman ini tidak ditemukan</h1>
         <p className="muted">Countdown atau targetnya mungkin sudah dihapus.</p>
         <a className="btn primary" href={href.list}>Buka katalog</a>
@@ -140,7 +143,7 @@ export function App() {
           <nav aria-label="Menu utama">
             <a className="nav" href={href.home} aria-current={route.page === 'home' ? 'page' : undefined}>Beranda</a>
             <a className="nav" href={href.list} aria-current={route.page === 'list' ? 'page' : undefined}>Katalog</a>
-            <a className="nav" href={href.add()} aria-current={route.page === 'new' ? 'page' : undefined}>Buat</a>
+            <a className="btn primary nav-add" href={href.add()}>Buat<span className="wide-only">&nbsp;countdown</span></a>
           </nav>
         </div>
       </header>
