@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DAY, dayIndex } from './dates'
 import { breakdown, calendar, checkTarget, daysText, passedText, ruleText, sortTargets, tally, upcomingHolidays, viewOf, type Rule, type Target } from './countdown'
 import { jointLeave, nationalHolidays } from './holidays'
-import { blankRule, blankTarget, dropOldStarter, parseData, sampleData } from './store'
+import { mergeData, parseData } from './data'
+import { blankRule, blankTarget, dropOldStarter, sampleData } from './store'
 
 const at = (iso: string) => Date.parse(`${iso}Z`)
 const SUNDAY = at('2026-12-27T10:00:00')
@@ -149,6 +150,12 @@ describe('data', () => {
     expect(dropOldStarter({ ...old, rules: [edited] })).toEqual({ targets: [old.targets[0]], rules: [edited] })
     const renamed = { ...old.targets[1], name: 'May Day' }
     expect(dropOldStarter({ targets: [renamed], rules: [] }).targets).toEqual([renamed])
+  })
+  it('menggabungkan data browser ke akun tanpa menimpa atau menggandakan', () => {
+    const a = sampleData('2026-12-27')
+    const changed = { targets: [{ ...a.targets[0], name: 'Diubah' }], rules: [a.rules[0]] }
+    expect(mergeData(changed, a)).toEqual({ targets: changed.targets, rules: a.rules })
+    expect(mergeData(a, a)).toEqual(a)
   })
   it('menolak data rusak', () => {
     const data = sampleData('2026-12-27')

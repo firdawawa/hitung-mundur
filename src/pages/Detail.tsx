@@ -6,7 +6,7 @@ import { href } from '../router'
 
 const WEEKDAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M']
 
-type Props = { view: View; sample: boolean; onTogglePin: (id: string) => void; onDelete: (id: string) => void }
+type Props = { view: View; sample: boolean; onTogglePin: (id: string, pinned: boolean) => void; onDelete: (id: string) => void }
 
 export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
   const { rule, target } = view

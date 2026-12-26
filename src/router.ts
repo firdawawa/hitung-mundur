@@ -7,10 +7,12 @@ export type Route =
   | { page: 'edit'; id: string }
   | { page: 'target'; id: string }
   | { page: 'detail'; id: string }
+  | { page: 'account' }
 
 export const href = {
   home: '#/',
   list: '#/katalog',
+  account: '#/akun',
   add: (targetId = '') => (targetId ? `#/buat/${targetId}` : '#/buat'),
   edit: (id: string) => `#/edit/${id}`,
   target: (id: string) => `#/target/${id}`,
@@ -20,6 +22,7 @@ export const href = {
 function parse(hash: string): Route {
   const [page = '', id = ''] = hash.replace(/^#\/?/, '').split('/')
   if (page === 'katalog') return { page: 'list' }
+  if (page === 'akun') return { page: 'account' }
   if (page === 'buat') return { page: 'new', targetId: id }
   if (page === 'edit' && id) return { page: 'edit', id }
   if (page === 'target' && id) return { page: 'target', id }

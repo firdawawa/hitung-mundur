@@ -3,7 +3,7 @@ import type { Group } from '../App'
 import { BigDate, PinButton, Remaining, targetHeading } from '../parts'
 import { href } from '../router'
 
-export function Catalog({ groups, onTogglePin }: { groups: Group[]; onTogglePin: (id: string) => void }) {
+export function Catalog({ groups, onTogglePin }: { groups: Group[]; onTogglePin: (id: string, pinned: boolean) => void }) {
   if (!groups.length)
     return (
       <div className="sheet empty">

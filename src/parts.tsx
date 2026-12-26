@@ -59,14 +59,14 @@ export const Remaining = ({ view }: { view: View }) => (
   </div>
 )
 
-export const PinButton = ({ view, onToggle }: { view: View; onToggle: (id: string) => void }) => (
+export const PinButton = ({ view, onToggle }: { view: View; onToggle: (id: string, pinned: boolean) => void }) => (
   <button
     type="button"
     className="icon-btn"
     aria-pressed={view.rule.pinned}
     aria-label={`Pin ${view.name} ke Beranda`}
     title={view.rule.pinned ? 'Lepas dari Beranda' : 'Pin ke Beranda'}
-    onClick={() => onToggle(view.rule.id)}
+    onClick={() => onToggle(view.rule.id, !view.rule.pinned)}
   >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path d="M9 3h6l-.7 6.200 3.200 3.300V15h-11v-2.500l3.200-3.300z" />

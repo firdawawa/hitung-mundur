@@ -1,7 +1,6 @@
 import type { Rule, Target } from './countdown'
-import { dayIndex, isIsoDate, isoOf } from './dates'
-
-export type Data = { targets: Target[]; rules: Rule[] }
+import { emptyData, parseData, type Data } from './data'
+import { dayIndex, isoOf } from './dates'
 
 export const STORAGE_KEY = 'hitung-mundur:v1'
 const BROKEN_KEY = 'hitung-mundur:rusak'
@@ -18,8 +17,6 @@ export const blankTarget = (today: string): Target => ({
 export const blankRule = (targetId = ''): Rule => ({
   id: '', targetId, name: '', days: WORK, skipNational: true, skipJoint: false, skipDates: [], pinned: true,
 })
-
-export const emptyData: Data = { targets: [], rules: [] }
 
 /** Contoh untuk pengunjung yang belum membuat apa pun. Hanya ditampilkan, tidak pernah disimpan. */
 export function sampleData(today: string): Data {
@@ -50,32 +47,6 @@ export function dropOldStarter(data: Data): Data {
   const targets = data.targets.filter((t) =>
     t.custom || t.time !== '00:00' || !OLD_TARGETS.includes([t.id, t.name, t.date].join('|')) || rules.some((r) => r.targetId === t.id))
   return { targets, rules }
-}
-
-const isText = (v: unknown): v is string => typeof v === 'string'
-const isFlag = (v: unknown): v is boolean => typeof v === 'boolean'
-
-function isTarget(v: any): v is Target {
-  return !!v && isText(v.id) && !!v.id && isText(v.name) && isIsoDate(v.date) && isText(v.time) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)
-    && isIsoDate(v.created) && isFlag(v.custom) && (v.custom ? isIsoDate(v.start) : isText(v.start))
-}
-function isRule(v: any): v is Rule {
-  return !!v && isText(v.id) && !!v.id && isText(v.targetId) && isText(v.name) && Array.isArray(v.days) && v.days.length > 0
-    && v.days.every((d: unknown) => ALL.includes(d as number)) && isFlag(v.skipNational) && isFlag(v.skipJoint)
-    && Array.isArray(v.skipDates) && v.skipDates.every(isIsoDate) && isFlag(v.pinned)
-}
-
-/** `null` kalau isinya tidak bisa dipakai. */
-export function parseData(raw: string): Data | null {
-  try {
-    const v = JSON.parse(raw)
-    if (!v || !Array.isArray(v.targets) || !Array.isArray(v.rules)) return null
-    if (!v.targets.every(isTarget) || !v.rules.every(isRule)) return null
-    const ids = new Set(v.targets.map((t: Target) => t.id))
-    return { targets: v.targets, rules: v.rules.filter((r: Rule) => ids.has(r.targetId)) }
-  } catch {
-    return null
-  }
 }
 
 export function loadData(): Data {
