@@ -138,8 +138,8 @@ main.wrap { padding-top: 32px; padding-bottom: 64px; }
 .parts div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
 .parts div:last-child { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; font-weight: 600; }
 .parts dd { flex: none; white-space: nowrap; }
-.holidays li { display: flex; gap: 16px; padding: 6px 0; }
-.holidays li span:first-child { flex: 0 0 96px; white-space: nowrap; }
+.holidays li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+.holidays li span:last-child { flex: none; white-space: nowrap; }
 
 /* Form */
 .form-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }

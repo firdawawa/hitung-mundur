@@ -110,7 +110,7 @@ export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
             <div>
               <h2>{holidays.length} tanggal yang dikurangi</h2>
               <ul className="holidays">
-                {shownHolidays.map((h) => <li key={h.day}><span>{h.label}</span><span className="muted">{h.name}</span></li>)}
+                {shownHolidays.map((h) => <li key={h.day}><span>{h.name}</span><span>{h.label}</span></li>)}
               </ul>
               {shownHolidays.length < holidays.length && (
                 <button type="button" className="text-btn" onClick={() => setShowAll(true)}>Tampilkan {holidays.length - shownHolidays.length} tanggal lainnya</button>
