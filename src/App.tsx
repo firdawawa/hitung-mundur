@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DAY, isoOf, wallClock } from './dates'
+import { DAY, DAY_NAMES, isoOf, shortDate, split, wallClock, weekday } from './dates'
+import { pad } from './parts'
 import { sortTargets, viewOf, type Rule, type Target } from './countdown'
 import type { Data } from './data'
 import { newId, sampleData } from './store'
@@ -23,6 +24,14 @@ function useNow() {
     return () => clearTimeout(timer)
   }, [])
   return now
+}
+
+/** Contoh: "Senin 28 Des pukul 03.30" */
+function dayAndTime(time: number) {
+  const wall = wallClock(new Date(time))
+  const day = Math.floor(wall / DAY)
+  const { h, m } = split(wall - day * DAY)
+  return `${DAY_NAMES[weekday(day)]} ${shortDate(day)} pukul ${pad(h)}.${pad(m)}`
 }
 
 export type Group = { target: Target; views: ReturnType<typeof viewOf>[] }
@@ -103,6 +112,7 @@ export function App() {
       <Account
         key={`${user}${store.expired}`}
         user={user}
+        startNew={store.expires > 0}
         expired={store.expired}
         localTargets={user ? 0 : data.targets.length}
         savedTargets={data.targets.length}
@@ -160,6 +170,11 @@ export function App() {
         )}
         {store.problem === 'browser' && (
           <p className="notice" role="alert">Browser ini menolak menyimpan data. Perubahanmu akan hilang saat halaman ditutup.</p>
+        )}
+        {store.expires > 0 && !['account', 'new', 'edit', 'target'].includes(route.page) && (
+          <p className="guest-note">
+            Tanpa akun, countdown ini hilang {dayAndTime(store.expires)}. <a href={href.account}>Buat akun</a> untuk menyimpannya.
+          </p>
         )}
         {page}
       </main>

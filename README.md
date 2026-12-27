@@ -4,7 +4,7 @@ https://hitung-mundur-nine.vercel.app
 
 Web untuk menghitung mundur ke beberapa tanggal sekaligus. Tiap target bisa punya beberapa countdown dengan aturan sendiri: hari apa yang dihitung, lalu dikurangi libur nasional, cuti bersama, atau tanggal pribadi.
 
-Bisa dipakai tanpa akun: countdown disimpan di browser. Dengan akun (username dan kata sandi), countdown disimpan di server dan bisa dibuka dari perangkat lain.
+Bisa dipakai tanpa akun: countdown disimpan di browser selama 24 jam sejak perubahan terakhir. Dengan akun (username dan kata sandi), countdown disimpan di server dan bisa dibuka dari perangkat lain.
 
 ## Menjalankan
 

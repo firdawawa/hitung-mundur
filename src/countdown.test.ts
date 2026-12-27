@@ -3,7 +3,7 @@ import { DAY, dayIndex } from './dates'
 import { breakdown, calendar, checkTarget, daysText, passedText, ruleText, sortTargets, tally, upcomingHolidays, viewOf, type Rule, type Target } from './countdown'
 import { jointLeave, nationalHolidays } from './holidays'
 import { mergeData, parseData } from './data'
-import { blankRule, blankTarget, dropOldStarter, sampleData } from './store'
+import { blankRule, blankTarget, dropOldStarter, GUEST_MS, noGuest, parseGuest, sampleData } from './store'
 
 const at = (iso: string) => Date.parse(`${iso}Z`)
 const SUNDAY = at('2026-12-27T10:00:00')
@@ -128,13 +128,25 @@ describe('data', () => {
     const inYear = (m: Map<number, string>, y: number) => [...m.keys()].filter((d) => d >= dayIndex(`${y}-01-01`) && d < dayIndex(`${y + 1}-01-01`)).length
     expect([inYear(nationalHolidays, 2026), inYear(jointLeave, 2026), inYear(nationalHolidays, 2027), inYear(jointLeave, 2027)]).toEqual([17, 8, 18, 8])
   })
-  it('contoh: 2 countdown ke satu target yang belum lewat, bentuknya sah', () => {
-    for (const [today, date] of [['2026-12-27', '2027-08-17'], ['2027-08-16', '2027-08-17'], ['2027-08-17', '2028-08-17']]) {
-      const data = sampleData(today)
-      expect(data.rules).toHaveLength(2)
-      expect(data.targets.map((t) => t.date)).toEqual([date])
-      expect(parseData(JSON.stringify(data))).toEqual(data)
-    }
+  it('contoh: dua hari besar terdekat, minimal 2 minggu lagi, bentuknya sah', () => {
+    const names = (today: string) => sampleData(today).targets.map((t) => `${t.name} ${t.date}`)
+    expect(names('2026-12-27')).toEqual(['Lebaran 2027-03-10', 'Hari Kemerdekaan 2027-08-17'])
+    expect(names('2027-08-03')).toEqual(['Hari Kemerdekaan 2027-08-17', 'Natal 2027-12-25'])
+    expect(names('2027-08-04')).toEqual(['Natal 2027-12-25', 'Tahun Baru 2028-01-01'])
+    expect(names('2029-02-01')).toHaveLength(2)
+    const data = sampleData('2026-12-27')
+    expect(data.rules).toHaveLength(2)
+    expect(parseData(JSON.stringify(data))).toEqual(data)
+  })
+  it('simpanan tanpa akun berlaku 24 jam', () => {
+    const now = 1_800_000_000_000
+    const data = sampleData('2026-12-27')
+    const read = (extra: object, at = now) => parseGuest(JSON.stringify({ ...data, ...extra }), at)
+    expect(read({ expires: now + 1000 })).toEqual({ data, expires: now + 1000 })
+    expect(read({ expires: now })).toEqual(noGuest)
+    expect(read({})).toEqual({ data, expires: now + GUEST_MS })
+    expect(read({ expires: now + 9 * GUEST_MS })!.expires).toBe(now + GUEST_MS)
+    expect(parseGuest('{', now)).toBeNull()
   })
   it('membuang isi awal versi lama, tapi menyimpan yang sudah diubah', () => {
     const t = (id: string, name: string, date: string) => ({ ...blankTarget('2026-12-27'), id, name, date })
@@ -154,7 +166,7 @@ describe('data', () => {
   it('menggabungkan data browser ke akun tanpa menimpa atau menggandakan', () => {
     const a = sampleData('2026-12-27')
     const changed = { targets: [{ ...a.targets[0], name: 'Diubah' }], rules: [a.rules[0]] }
-    expect(mergeData(changed, a)).toEqual({ targets: changed.targets, rules: a.rules })
+    expect(mergeData(changed, a)).toEqual({ targets: [changed.targets[0], a.targets[1]], rules: a.rules })
     expect(mergeData(a, a)).toEqual(a)
   })
   it('menolak data rusak', () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { emptyData, mergeData, parseData, type Data } from './data'
-import { STORAGE_KEY, loadData, saveData } from './store'
+import { emptyData, mergeData, type Data } from './data'
+import { GUEST_MS, STORAGE_KEY, loadGuest, noGuest, parseGuest, saveGuest } from './store'
 
 type Edit = (data: Data) => Data
 type Account = { user: string; data: Data; version: number }
@@ -8,6 +8,8 @@ type State = {
   /** null = belum masuk, data hanya di browser ini. */
   user: string | null
   data: Data
+  /** Kapan countdown tanpa akun hilang. 0 kalau tidak ada atau sudah masuk. */
+  expires: number
   loading: boolean
   /** Sesi berakhir: isi tetap tampil, tapi harus masuk lagi untuk menyimpan. */
   expired: boolean
@@ -44,7 +46,7 @@ async function api(method: string, path: string, body?: unknown): Promise<{ stat
 }
 
 export function useStore() {
-  const [state, setState] = useState<State>(() => ({ user: null, data: flagged() ? emptyData : loadData(), loading: flagged(), expired: false, problem: '' }))
+  const [state, setState] = useState<State>(() => ({ ...(flagged() ? noGuest : loadGuest()), user: null, loading: flagged(), expired: false, problem: '' }))
   // Isi terakhir di server, dan perubahan yang belum sampai ke sana.
   const remote = useRef({ user: '', data: emptyData, version: 0, queue: [] as Edit[], busy: false })
   const patch = (p: Partial<State>) => setState((s) => ({ ...s, ...p }))
@@ -80,12 +82,12 @@ export function useStore() {
     if (r.user !== account.user) r.queue = []
     Object.assign(r, account)
     // Countdown yang dibuat sebelum masuk ikut pindah ke akun.
-    const guest = loadData()
+    const guest = loadGuest().data
     if (guest.targets.length) r.queue.push((d) => mergeData(d, guest))
     setFlag(true)
-    setState({ user: account.user, data: r.queue.reduce((d, edit) => edit(d), r.data), loading: false, expired: false, problem: '' })
+    setState({ user: account.user, expires: 0, data: r.queue.reduce((d, edit) => edit(d), r.data), loading: false, expired: false, problem: '' })
     void flush().then(() => {
-      if (guest.targets.length && !r.queue.length) saveData(emptyData)
+      if (guest.targets.length && !r.queue.length) saveGuest(noGuest)
     })
   }, [flush])
 
@@ -103,7 +105,7 @@ export function useStore() {
       if (r.user) patch({ expired: true })
       else {
         setFlag(false)
-        setState({ user: null, data: loadData(), loading: false, expired: false, problem: '' })
+        setState({ ...loadGuest(), user: null, loading: false, expired: false, problem: '' })
       }
     } else if (!r.user) patch({ problem: 'server' })
   }, [adopt])
@@ -117,8 +119,9 @@ export function useStore() {
     const sync = (e: StorageEvent) => {
       // Tab lain masuk atau keluar akun
       if (e.key === FLAG) location.reload()
-      const next = e.key === STORAGE_KEY && e.newValue && !remote.current.user ? parseData(e.newValue) : null
-      if (next) patch({ data: next })
+      if (e.key !== STORAGE_KEY || remote.current.user) return
+      const next = e.newValue ? parseGuest(e.newValue, Date.now()) : noGuest
+      if (next) patch(next)
     }
     const leave = (e: BeforeUnloadEvent) => {
       if (remote.current.queue.length) e.preventDefault()
@@ -135,13 +138,24 @@ export function useStore() {
     }
   }, [flush, refresh])
 
-  const guestData = state.user === null && !state.loading ? state.data : null
+  const isGuest = state.user === null && !state.loading
+  const { data, expires } = state
   useEffect(() => {
-    if (guestData) patch({ problem: saveData(guestData) ? '' : 'browser' })
-  }, [guestData])
+    if (isGuest) patch({ problem: saveGuest({ data, expires }) ? '' : 'browser' })
+  }, [isGuest, data, expires])
+  useEffect(() => {
+    if (!isGuest || !expires) return
+    // Diperiksa berkala karena timer panjang berhenti saat laptop tidur.
+    const timer = setInterval(() => Date.now() >= expires && patch(noGuest), 1000)
+    return () => clearInterval(timer)
+  }, [isGuest, expires])
 
   const change = useCallback((edit: Edit) => {
-    setState((s) => ({ ...s, data: edit(s.data) }))
+    const until = Date.now() + GUEST_MS
+    setState((s) => {
+      const next = edit(s.data)
+      return { ...s, data: next, expires: s.user === null && next.targets.length ? until : 0 }
+    })
     if (!remote.current.user) return
     remote.current.queue.push(edit)
     void flush()
@@ -164,7 +178,7 @@ export function useStore() {
     if (status !== 200) return body.error
     Object.assign(r, { user: '', data: emptyData, version: 0, queue: [] })
     setFlag(false)
-    setState({ user: null, data: loadData(), loading: false, expired: false, problem: '' })
+    setState({ ...loadGuest(), user: null, loading: false, expired: false, problem: '' })
     return ''
   }
   const retry = () => void (remote.current.user ? flush() : refresh())

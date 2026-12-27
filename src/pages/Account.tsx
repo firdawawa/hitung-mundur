@@ -4,6 +4,8 @@ import { href, replaceWith } from '../router'
 
 type Props = {
   user: string | null
+  /** Buka langsung di "Belum punya" untuk yang sudah membuat countdown tanpa akun. */
+  startNew: boolean
   expired: boolean
   /** Jumlah target di browser ini yang akan ikut pindah ke akun. */
   localTargets: number
@@ -12,8 +14,8 @@ type Props = {
   onLeave: (removeAccount: boolean) => Promise<string>
 }
 
-export function Account({ user, expired, localTargets, savedTargets, onEnter, onLeave }: Props) {
-  const [isNew, setIsNew] = useState(false)
+export function Account({ user, startNew, expired, localTargets, savedTargets, onEnter, onLeave }: Props) {
+  const [isNew, setIsNew] = useState(startNew)
   const [username, setUsername] = useState(expired && user ? user : '')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -56,7 +58,7 @@ export function Account({ user, expired, localTargets, savedTargets, onEnter, on
     <form className="sheet account" onSubmit={submit} noValidate aria-label={isNew ? 'Daftar' : 'Masuk'}>
       <h1>{isNew ? 'Buat akun' : 'Masuk'}</h1>
       <p className="muted">
-        {expired ? 'Sesimu sudah berakhir. Masuk lagi untuk menyimpan perubahan.' : 'Akun menyimpan countdown-mu supaya bisa dibuka dari perangkat mana pun.'}
+        {expired ? 'Sesimu sudah berakhir. Masuk lagi untuk menyimpan perubahan.' : 'Tanpa akun, countdown hilang setelah 24 jam. Dengan akun, countdown tersimpan dan bisa dibuka dari perangkat lain.'}
       </p>
       {!expired && <div className="chips" role="group" aria-label="Masuk atau daftar">{mode(false, 'Sudah punya akun')}{mode(true, 'Belum punya')}</div>}
       <label className="field">

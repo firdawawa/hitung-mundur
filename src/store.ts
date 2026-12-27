@@ -1,6 +1,7 @@
 import type { Rule, Target } from './countdown'
 import { emptyData, parseData, type Data } from './data'
 import { dayIndex, isoOf } from './dates'
+import { nationalHolidays } from './holidays'
 
 export const STORAGE_KEY = 'hitung-mundur:v1'
 const BROKEN_KEY = 'hitung-mundur:rusak'
@@ -18,17 +19,29 @@ export const blankRule = (targetId = ''): Rule => ({
   id: '', targetId, name: '', days: WORK, skipNational: true, skipJoint: false, skipDates: [], pinned: true,
 })
 
-/** Contoh untuk pengunjung yang belum membuat apa pun. Hanya ditampilkan, tidak pernah disimpan. */
+/** Hari besar yang dikenal semua orang. Lebaran diambil dari data libur karena tanggalnya berubah tiap tahun. */
+function famousDays(year: number) {
+  const eid = [...nationalHolidays].find(([day, name]) => /idul ?fitri/i.test(name) && isoOf(day).startsWith(`${year}`))
+  return [
+    { name: 'Tahun Baru', date: `${year}-01-01` },
+    ...(eid ? [{ name: 'Lebaran', date: isoOf(eid[0]) }] : []),
+    { name: 'Hari Kemerdekaan', date: `${year}-08-17` },
+    { name: 'Natal', date: `${year}-12-25` },
+  ]
+}
+
+/** Dua hari besar terdekat sebagai contoh untuk pengunjung baru. Hanya ditampilkan, tidak pernah disimpan. */
 export function sampleData(today: string): Data {
   const year = Number(today.slice(0, 4))
-  const date = `${today < `${year}-08-17` ? year : year + 1}-08-17`
+  // Minimal 2 minggu lagi, supaya angkanya masih menarik dilihat.
+  const soon = isoOf(dayIndex(today) + 14)
+  const days = [...famousDays(year), ...famousDays(year + 1)].filter((d) => d.date >= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2)
   const start = isoOf(dayIndex(today) - 60)
-  const rule = { ...blankRule('contoh'), skipNational: false }
   return {
-    targets: [{ ...blankTarget(today), id: 'contoh', name: 'Hari Kemerdekaan', date, custom: true, start }],
+    targets: days.map((d, i) => ({ ...blankTarget(today), id: `contoh-${i + 1}`, ...d, custom: true, start })),
     rules: [
-      { ...rule, id: 'contoh-1', name: 'Total keseluruhan', days: ALL },
-      { ...rule, id: 'contoh-2', name: 'Hari kerja tanpa libur nasional', skipNational: true },
+      { ...blankRule('contoh-1'), id: 'contoh-1', name: 'Total keseluruhan', days: ALL, skipNational: false },
+      { ...blankRule('contoh-2'), id: 'contoh-2', name: 'Hari kerja tanpa libur nasional' },
     ],
   }
 }
@@ -49,24 +62,43 @@ export function dropOldStarter(data: Data): Data {
   return { targets, rules }
 }
 
-export function loadData(): Data {
+/** Tanpa akun, countdown disimpan di browser selama 24 jam sejak perubahan terakhir. */
+export const GUEST_MS = 24 * 60 * 60 * 1000
+/** `expires` 0 berarti tidak ada yang disimpan. */
+export type Guest = { data: Data; expires: number }
+export const noGuest: Guest = { data: emptyData, expires: 0 }
+
+/** `null` kalau isinya tidak bisa dibaca. */
+export function parseGuest(raw: string, now: number): Guest | null {
+  const parsed = parseData(raw)
+  if (!parsed) return null
+  const data = dropOldStarter(parsed)
+  if (!data.targets.length) return noGuest
+  // Simpanan dari versi lama belum punya batas waktu: hitung 24 jam mulai sekarang.
+  const { expires } = JSON.parse(raw)
+  const until = Number.isFinite(expires) ? Math.min(expires, now + GUEST_MS) : now + GUEST_MS
+  return until > now ? { data, expires: until } : noGuest
+}
+
+export function loadGuest(): Guest {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return emptyData
-    const data = parseData(raw)
-    if (data) return dropOldStarter(data)
+    if (raw === null) return noGuest
+    const guest = parseGuest(raw, Date.now())
+    if (guest) return guest
     // Jangan menimpa data yang tidak terbaca: simpan salinannya dulu.
     localStorage.setItem(BROKEN_KEY, raw)
   } catch {
     // localStorage diblokir browser
   }
-  return emptyData
+  return noGuest
 }
 
 /** false kalau browser menolak menyimpan. */
-export function saveData(data: Data): boolean {
+export function saveGuest({ data, expires }: Guest): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    if (data.targets.length) localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, expires }))
+    else localStorage.removeItem(STORAGE_KEY)
     return true
   } catch {
     return false
