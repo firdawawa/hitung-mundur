@@ -3,7 +3,7 @@ import type { Group } from '../App'
 import { Bar, Leaf, Remaining } from '../parts'
 import { href } from '../router'
 
-const TargetSheet = ({ target, views }: Group) => (
+const TargetSheet = ({ target, views, sample }: Group & { sample?: boolean }) => (
   <section className="sheet target" aria-label={targetTitle(target)}>
     <Leaf target={target} />
     <div className="target-rows">
@@ -17,6 +17,7 @@ const TargetSheet = ({ target, views }: Group) => (
           <Bar percent={v.percent} />
         </a>
       ))}
+      {!sample && <a className="text-btn add-row" href={href.add(target.id)}>+ Tambah countdown</a>}
     </div>
   </section>
 )
@@ -34,7 +35,7 @@ export function Home({ groups, samples }: { groups: Group[]; samples: Group[] })
           <p className="muted">Satu tanggal bisa dihitung beberapa cara sekaligus, misalnya semua hari atau hari kerja saja.</p>
         </div>
         <p className="sample-note"><span className="tag">Contoh</span> <a href={href.add()}>Buat countdown pertamamu</a> untuk menggantinya.</p>
-        {samples.map((g) => <TargetSheet key={g.target.id} {...g} />)}
+        {samples.map((g) => <TargetSheet key={g.target.id} {...g} sample />)}
       </>
     )
 

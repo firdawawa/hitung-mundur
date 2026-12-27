@@ -27,8 +27,13 @@ export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
   return (
     <>
       <section className="sheet" aria-label="Countdown">
-        <h1 className="detail-target">{title} {sample && <span className="tag">Contoh</span>}</h1>
-        <p className="muted">{sub}</p>
+        <div className="detail-head">
+          <div className="grow">
+            <h1 className="detail-target">{title} {sample && <span className="tag">Contoh</span>}</h1>
+            <p className="muted">{sub}</p>
+          </div>
+          {!sample && <a className="text-btn" href={href.add(target.id)}>+ Tambah countdown</a>}
+        </div>
         <div className="detail-rule">
           <div className="grow">
             <h2>{view.name}</h2>

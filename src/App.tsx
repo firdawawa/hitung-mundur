@@ -65,14 +65,16 @@ export function App() {
     goBack()
   }
   /** `target` diisi hanya kalau targetnya baru. */
-  const saveRule = (draft: Rule, target: Target | null) => {
+  const saveRules = (drafts: Rule[], target: Target | null) => {
     const t = target && { ...target, id: newId() }
-    const rule = { ...draft, id: draft.id || newId(), targetId: t ? t.id : draft.targetId }
+    const rules = drafts.map((r) => ({ ...r, id: r.id || newId(), targetId: t ? t.id : r.targetId }))
     change((d) => {
       const next = t ? upsertTarget(d, t) : d
-      return { ...next, rules: draft.id ? next.rules.map((r) => (r.id === rule.id ? rule : r)) : [...next.rules, rule] }
+      const old = next.rules.map((r) => rules.find((x) => x.id === r.id) ?? r)
+      return { ...next, rules: [...old, ...rules.filter((_, i) => !drafts[i].id)] }
     })
-    replaceWith(href.detail(rule.id))
+    // Beberapa countdown sekaligus: buka halaman yang menampilkan semuanya.
+    replaceWith(rules.length === 1 ? href.detail(rules[0].id) : rules.every((r) => r.pinned) ? href.home : href.list)
   }
   const deleteRule = (id: string) => {
     replaceWith(href.list)
@@ -132,7 +134,7 @@ export function App() {
         targets={groups.map((g) => g.target)}
         now={now}
         today={today}
-        onSaveRule={saveRule}
+        onSaveRules={saveRules}
         onSaveTarget={saveTarget}
         onDeleteTarget={deleteTarget}
       />

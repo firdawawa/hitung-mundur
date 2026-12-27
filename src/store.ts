@@ -39,9 +39,12 @@ export function sampleData(today: string): Data {
   const start = isoOf(dayIndex(today) - 60)
   return {
     targets: days.map((d, i) => ({ ...blankTarget(today), id: `contoh-${i + 1}`, ...d, custom: true, start })),
+    // Tiap target punya dua countdown, supaya terlihat satu tanggal bisa dihitung beberapa cara.
     rules: [
-      { ...blankRule('contoh-1'), id: 'contoh-1', name: 'Total keseluruhan', days: ALL, skipNational: false },
-      { ...blankRule('contoh-2'), id: 'contoh-2', name: 'Hari kerja tanpa libur nasional' },
+      { ...blankRule('contoh-1'), id: 'contoh-1a', name: 'Total keseluruhan', days: ALL, skipNational: false },
+      { ...blankRule('contoh-1'), id: 'contoh-1b', name: 'Hari kerja tanpa libur nasional' },
+      { ...blankRule('contoh-2'), id: 'contoh-2a', name: 'Total keseluruhan', days: ALL, skipNational: false },
+      { ...blankRule('contoh-2'), id: 'contoh-2b', name: 'Senin–Kamis tanpa libur nasional', days: [1, 2, 3, 4] },
     ],
   }
 }

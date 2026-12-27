@@ -135,7 +135,7 @@ describe('data', () => {
     expect(names('2027-08-04')).toEqual(['Natal 2027-12-25', 'Tahun Baru 2028-01-01'])
     expect(names('2029-02-01')).toHaveLength(2)
     const data = sampleData('2026-12-27')
-    expect(data.rules).toHaveLength(2)
+    expect(data.targets.map((t) => data.rules.filter((r) => r.targetId === t.id).length)).toEqual([2, 2])
     expect(parseData(JSON.stringify(data))).toEqual(data)
   })
   it('simpanan tanpa akun berlaku 24 jam', () => {

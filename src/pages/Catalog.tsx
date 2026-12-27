@@ -30,7 +30,7 @@ export function Catalog({ groups, onTogglePin }: { groups: Group[]; onTogglePin:
               </div>
               <div className="list-actions">
                 <a className="text-btn" href={href.target(target.id)} aria-label={`Edit target ${title}`}>Edit target</a>
-                <a className="text-btn" href={href.add(target.id)} aria-label={`Tambah countdown untuk ${title}`}>Tambah</a>
+                <a className="text-btn" href={href.add(target.id)} aria-label={`+ Tambah countdown untuk ${title}`}>+ Tambah countdown</a>
               </div>
             </div>
             {!views.length && <p className="list-row muted">Belum ada countdown untuk target ini.</p>}
