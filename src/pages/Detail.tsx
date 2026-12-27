@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { shortDateYear } from '../dates'
 import { MAX_MONTHS, breakdown, calendar, passedText, upcomingHolidays, type View } from '../countdown'
 import { Bar, DeleteButton, MissingHolidays, PinButton, pad, targetHeading } from '../parts'
 import { href } from '../router'
 
 const WEEKDAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M']
+
+/** Daftar panjang dipotong supaya tidak jauh lebih tinggi dari rincian di sebelahnya. */
+const MAX_DATES = 6
 
 type Props = { view: View; sample: boolean; onTogglePin: (id: string, pinned: boolean) => void; onDelete: (id: string) => void }
 
@@ -17,6 +20,9 @@ export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
     () => ({ ...calendar(view), holidays: upcomingHolidays(view), passed: passedText(view) }),
     [rule, target, view.today],
   )
+
+  const [showAll, setShowAll] = useState(false)
+  const shownHolidays = showAll || holidays.length <= MAX_DATES + 1 ? holidays : holidays.slice(0, MAX_DATES)
 
   return (
     <>
@@ -93,18 +99,25 @@ export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
       </section>
 
       <section className="sheet" aria-label="Rincian">
-        <h2>Rincian sisa waktu</h2>
-        <dl className="parts">
-          {rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
-        </dl>
-        {holidays.length > 0 && (
-          <details>
-            <summary>Lihat {holidays.length} tanggal yang dikurangi</summary>
-            <ul className="holidays">
-              {holidays.map((h) => <li key={h.day}><span>{h.label}</span><span className="muted">{h.name}</span></li>)}
-            </ul>
-          </details>
-        )}
+        <div className="breakdown">
+          <div>
+            <h2>Rincian sisa waktu</h2>
+            <dl className="parts">
+              {rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
+            </dl>
+          </div>
+          {holidays.length > 0 && (
+            <div>
+              <h2>{holidays.length} tanggal yang dikurangi</h2>
+              <ul className="holidays">
+                {shownHolidays.map((h) => <li key={h.day}><span>{h.label}</span><span className="muted">{h.name}</span></li>)}
+              </ul>
+              {shownHolidays.length < holidays.length && (
+                <button type="button" className="text-btn" onClick={() => setShowAll(true)}>Tampilkan {holidays.length - shownHolidays.length} tanggal lainnya</button>
+              )}
+            </div>
+          )}
+        </div>
         {view.missingHolidays && <MissingHolidays />}
       </section>
     </>

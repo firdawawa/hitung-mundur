@@ -133,14 +133,12 @@ main.wrap { padding-top: 32px; padding-bottom: 64px; }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 .legend i { width: 16px; height: 16px; border-radius: 3px; }
 .legend .skip { border: 1px solid var(--edge); }
-.parts { margin-top: 12px; max-width: 460px; }
+.breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 48px; }
+.breakdown h2 { margin-bottom: 8px; }
 .parts div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
 .parts div:last-child { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; font-weight: 600; }
 .parts dd { flex: none; white-space: nowrap; }
-summary { min-height: 44px; display: flex; align-items: center; margin-top: 8px; font-size: 15px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
-summary::-webkit-details-marker { display: none; }
-summary:hover { color: var(--ink); }
-.holidays li { display: flex; gap: 16px; padding: 4px 0; }
+.holidays li { display: flex; gap: 16px; padding: 6px 0; }
 .holidays li span:first-child { flex: 0 0 96px; white-space: nowrap; }
 
 /* Form */
