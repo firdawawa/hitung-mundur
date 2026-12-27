@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { shortDateYear } from '../dates'
-import { MAX_MONTHS, breakdown, calendar, passedText, targetTitle, upcomingHolidays, type View } from '../countdown'
-import { Bar, DeleteButton, MissingHolidays, PinButton, pad } from '../parts'
+import { MAX_MONTHS, breakdown, calendar, passedText, upcomingHolidays, type View } from '../countdown'
+import { Bar, DeleteButton, MissingHolidays, PinButton, pad, targetHeading } from '../parts'
 import { href } from '../router'
 
 const WEEKDAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M']
@@ -10,6 +10,7 @@ type Props = { view: View; sample: boolean; onTogglePin: (id: string, pinned: bo
 
 export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
   const { rule, target } = view
+  const { title, sub } = targetHeading(target)
   const rows = breakdown(view)
   // Kalender hanya berubah saat aturan, target, atau harinya berganti.
   const { months, cut, holidays, passed } = useMemo(
@@ -20,10 +21,11 @@ export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
   return (
     <>
       <section className="sheet" aria-label="Countdown">
-        <div className="detail-head">
+        <h1 className="detail-target">{title} {sample && <span className="tag">Contoh</span>}</h1>
+        <p className="muted">{sub}</p>
+        <div className="detail-rule">
           <div className="grow">
-            <p className="strong muted">{targetTitle(target)}</p>
-            <h1>{view.name} {sample && <span className="tag">Contoh</span>}</h1>
+            <h2>{view.name}</h2>
             {rule.name && <p className="muted">{view.text}</p>}
           </div>
           {!sample && (
@@ -82,10 +84,10 @@ export function Detail({ view, sample, onTogglePin, onDelete }: Props) {
           ))}
         </div>
         <div className="legend small">
-          <span><i className="cell past">1</i>Sudah lewat</span>
-          <span><i className="cell left">1</i>Sisa</span>
-          <span><i className="cell skip">1</i>Tidak dihitung</span>
-          <span><i className="cell holiday">1</i>Libur</span>
+          <span><i className="cell past" />Sudah lewat</span>
+          <span><i className="cell left" />Sisa</span>
+          <span><i className="cell skip" />Tidak dihitung</span>
+          <span><i className="cell holiday" />Libur</span>
         </div>
         {cut && <p className="small muted gap-top">Menampilkan {MAX_MONTHS} bulan pertama.</p>}
       </section>
